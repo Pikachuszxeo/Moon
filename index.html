@@ -1,0 +1,1321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Moon - AI Assistant (Level 900+)</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.7/codemirror.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.7/theme/monokai.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <link rel="stylesheet" href="https://unpkg.com/vis-timeline@7.7.2/dist/vis-timeline-graph2d.min.css">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #0a0a23;
+            color: #e0e0e0;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: #1c2526;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 0 20px rgba(0, 0, 255, 0.2);
+            position: relative;
+        }
+        h1 {
+            text-align: center;
+            color: #3498db;
+            text-shadow: 0 0 10px #3498db;
+        }
+        .upload-section {
+            border: 3px dashed #3498db;
+            padding: 20px;
+            text-align: center;
+            background: linear-gradient(45deg, #1c2526, #2c3e50);
+            border-radius: 8px;
+        }
+        .upload-section.dragover {
+            background: linear-gradient(45deg, #3498db, #2980b9);
+        }
+        input[type="file"], input[type="text"] {
+            display: block;
+            margin: 10px auto;
+            padding: 10px;
+            width: 80%;
+            max-width: 500px;
+            background-color: #2c3e50;
+            color: #fff;
+            border: 1px solid #3498db;
+            border-radius: 4px;
+        }
+        .control-section {
+            max-height: 200px;
+            overflow-y: auto;
+            padding: 10px;
+            background-color: #2c3e50;
+            border-radius: 6px;
+            margin: 10px 0;
+        }
+        button {
+            background: linear-gradient(45deg, #3498db, #2980b9);
+            color: #fff;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            margin: 5px;
+            transition: transform 0.2s, box-shadow 0.2s;
+            display: inline-block;
+        }
+        button:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 15px #3498db;
+        }
+        pre, .hex-viewer, .CodeMirror {
+            background-color: #2c3e50;
+            padding: 15px;
+            border-radius: 6px;
+            overflow-x: auto;
+            max-height: 400px;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5);
+        }
+        .error {
+            color: #ff6b6b;
+        }
+        .warning {
+            color: #f1c40f;
+            font-weight: bold;
+        }
+        .preview img, .preview iframe {
+            max-width: 100%;
+            max-height: 300px;
+            border: 2px solid #3498db;
+            border-radius: 6px;
+        }
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        .tab {
+            padding: 10px 20px;
+            background: linear-gradient(45deg, #3498db, #2980b9);
+            color: #fff;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: transform 0.2s;
+        }
+        .tab.active {
+            background: linear-gradient(45deg, #2980b9, #1c2526);
+            transform: scale(1.05);
+        }
+        .loading {
+            display: none;
+            text-align: center;
+            font-size: 20px;
+            color: #3498db;
+            text-shadow: 0 0 10px #3498db;
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+        #threeCanvas, #mapCanvas, #timelineCanvas {
+            width: 100%;
+            height: 400px;
+            border: 2px solid #3498db;
+            border-radius: 6px;
+            margin-top: 20px;
+        }
+        .reputation-score {
+            font-weight: bold;
+            padding: 10px;
+            border-radius: 6px;
+            margin: 10px 0;
+        }
+        .reputation-safe { background-color: #2ecc71; }
+        .reputation-suspicious { background-color: #f1c40f; }
+        .reputation-malicious { background-color: #e74c3c; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Moon - AI Assistant</h1>
+        <p>Welcome! I'm Moon, a futuristic AI assistant for file analysis and execution with maximum power!</p>
+        
+        <div class="upload-section" id="uploadSection">
+            <h2>Upload Files or Enter URL/IP</h2>
+            <input type="file" id="fileInput" accept=".*" multiple>
+            <input type="text" id="urlInput" placeholder="Enter URL or IP (e.g., https://example.com or 8.8.8.8)">
+            <div class="control-section">
+                <h3>Select Action</h3>
+                <button onclick="processFiles('extract')">Extract Content</button>
+                <button onclick="processFiles('bytecode')">Dump Bytecode</button>
+                <button onclick="processFiles('lua')">Analyze Lua</button>
+                <button onclick="runLuaScript()">Run Lua</button>
+                <button onclick="processFiles('urls')">Extract URLs</button>
+                <button onclick="processFiles('metadata')">Extract Metadata</button>
+                <button onclick="processFiles('security')">Security Analysis</button>
+                <button onclick="processFiles('ai')">AI Analysis</button>
+                <button onclick="processFiles('malware')">Malware Scan</button>
+                <button onclick="processFiles('packer')">Detect Packer</button>
+                <button onclick="processFiles('sandbox')">Sandbox Analysis</button>
+                <button onclick="processFiles('ip')">IP Analysis</button>
+                <button onclick="processFiles('dns')">DNS Lookup</button>
+                <button onclick="processFiles('subdomain')">Subdomain Enumeration</button>
+                <button onclick="processFiles('reverseip')">Reverse IP Lookup</button>
+                <button onclick="processFiles('ssl')">SSL/TLS Info</button>
+                <button onclick="processFiles('threat')">Threat Intelligence</button>
+                <button onclick="processFiles('geo')">IP Geolocation</button>
+                <button onclick="processFiles('traceroute')">Traceroute/Ping</button>
+                <button onclick="processFiles('port')">Port Scanning</button>
+                <button onclick="processFiles('whois')">Historical Whois</button>
+                <button onclick="processFiles('hashes')">Calculate Hashes</button>
+                <button onclick="processFiles('packet')">Packet Analysis</button>
+                <button onclick="processFiles('obfuscation')">Detect Obfuscation</button>
+                <button onclick="processFiles('deobfuscate')">Deobfuscate Code</button>
+                <button onclick="processFiles('beautify')">Beautify Code</button>
+                <button onclick="processFiles('strings')">String Analysis</button>
+                <button onclick="processFiles('latency')">Network Latency</button>
+                <button onclick="processFiles('all')">Process All</button>
+            </div>
+            <div>
+                <h3>Contextual Search</h3>
+                <input type="text" id="contextSearch" placeholder="Search for patterns or code">
+                <button onclick="searchContext()">Search</button>
+            </div>
+        </div>
+        
+        <div class="output-section">
+            <h2>Processing Results</h2>
+            <div class="loading" id="loading">Processing with Level 900 Power...</div>
+            <div class="reputation-score" id="reputationScore"></div>
+            <div class="tabs" id="tabs"></div>
+            <div class="preview" id="preview"></div>
+            <div id="output"></div>
+            <div id="luaEditor"></div>
+            <canvas id="threeCanvas"></canvas>
+            <div id="mapCanvas"></div>
+            <div id="timelineCanvas"></div>
+            <button onclick="exportResults('json')">Download Results (JSON)</button>
+            <button onclick="exportResults('pdf')">Download Results (PDF)</button>
+            <button onclick="loadSavedResults()">Load Saved Results</button>
+            <button onclick="shareResults()">Share Results (Simulation)</button>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.7/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.7/mode/lua/lua.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.7/mode/javascript/javascript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/vis-timeline@7.7.2/standalone/umd/vis-timeline-graph2d.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script>
+        let results = {};
+        let currentFileIndex = 0;
+        let editor;
+        let map;
+        let scene, camera, renderer;
+
+        // Initialize CodeMirror
+        function initCodeMirror() {
+            const luaEditor = document.getElementById('luaEditor');
+            if (!luaEditor) {
+                console.error('luaEditor element not found');
+                return;
+            }
+            editor = CodeMirror(luaEditor, {
+                mode: 'lua',
+                theme: 'monokai',
+                lineNumbers: true,
+                readOnly: false
+            });
+        }
+
+        // Initialize Three.js
+        function initThreeJS() {
+            const canvas = document.getElementById('threeCanvas');
+            if (!canvas) {
+                console.error('threeCanvas element not found, creating dynamically');
+                const newCanvas = document.createElement('canvas');
+                newCanvas.id = 'threeCanvas';
+                newCanvas.style.width = '100%';
+                newCanvas.style.height = '400px';
+                document.querySelector('.output-section').appendChild(newCanvas);
+            }
+            if (typeof THREE === 'undefined') {
+                console.error('Three.js not loaded');
+                return false;
+            }
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(75, canvas.clientWidth / canvas.clientHeight, 0.1, 1000);
+            renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+            renderer.setSize(canvas.clientWidth, canvas.clientHeight);
+            camera.position.z = 5;
+            return true;
+        }
+
+        // Initialize Leaflet.js
+        function initLeaflet() {
+            const mapCanvas = document.getElementById('mapCanvas');
+            if (!mapCanvas) {
+                console.error('mapCanvas element not found');
+                return false;
+            }
+            map = L.map(mapCanvas).setView([0, 0], 2);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+            }).addTo(map);
+            return true;
+        }
+
+        // Initialize vis-timeline
+        function initTimeline() {
+            const timelineCanvas = document.getElementById('timelineCanvas');
+            if (!timelineCanvas) {
+                console.error('timelineCanvas element not found');
+                return false;
+            }
+            const items = new vis.DataSet([]);
+            new vis.Timeline(timelineCanvas, items, {});
+            return true;
+        }
+
+        // Process files or URLs
+        async function processFiles(mode = 'all') {
+            const fileInput = document.getElementById('fileInput');
+            const urlInput = document.getElementById('urlInput').value.trim();
+            const outputDiv = document.getElementById('output');
+            const previewDiv = document.getElementById('preview');
+            const tabsDiv = document.getElementById('tabs');
+            const loadingDiv = document.getElementById('loading');
+            const reputationDiv = document.getElementById('reputationScore');
+            outputDiv.innerHTML = '';
+            previewDiv.innerHTML = '';
+            tabsDiv.innerHTML = '';
+            reputationDiv.innerHTML = '';
+            results = {};
+            loadingDiv.style.display = 'block';
+
+            let items = [];
+            if (fileInput.files.length) {
+                items = Array.from(fileInput.files).map(file => ({ type: 'file', value: file, name: file.name }));
+            }
+            if (urlInput) {
+                items.push({ type: 'url', value: urlInput, name: urlInput });
+            }
+
+            if (!items.length) {
+                outputDiv.innerHTML = '<p class="error">Please select a file or enter a URL/IP!</p>';
+                loadingDiv.style.display = 'none';
+                return;
+            }
+
+            // Initialize tabs
+            for (let i = 0; i < items.length; i++) {
+                const tab = document.createElement('div');
+                tab.className = 'tab';
+                tab.textContent = items[i].name;
+                tab.onclick = () => switchTab(i);
+                tabsDiv.appendChild(tab);
+            }
+            tabsDiv.children[0].classList.add('active');
+            currentFileIndex = 0;
+
+            // Process using Web Worker
+            const worker = new Worker(URL.createObjectURL(new Blob([`
+                onmessage = function(e) {
+                    const { item, mode } = e.data;
+                    postMessage({ item: item.name, result: 'Processing complete' });
+                };
+            `], { type: 'application/javascript' })));
+
+            worker.onmessage = (e) => {
+                processSingleItem(items[currentFileIndex], mode, outputDiv, previewDiv, reputationDiv);
+                loadingDiv.style.display = 'none';
+            };
+            worker.onerror = (error) => {
+                console.error('Web Worker error:', error);
+                outputDiv.innerHTML += `<p class="error">Web Worker error: ${error.message}</p>`;
+                loadingDiv.style.display = 'none';
+            };
+            worker.postMessage({ item: items[0], mode: mode });
+        }
+
+        // Process single item
+        async function processSingleItem(item, mode, outputDiv, previewDiv, reputationDiv) {
+            const isFile = item.type === 'file';
+            const name = item.name;
+            results[name] = {};
+            outputDiv.innerHTML = `<p><strong>${isFile ? 'File Name' : 'URL/IP'}:</strong> ${name}</p>`;
+            if (isFile) {
+                outputDiv.innerHTML += `<p><strong>Size:</strong> ${(item.value.size / 1024).toFixed(2)} KB</p>`;
+                outputDiv.innerHTML += `<p><strong>Type:</strong> ${item.value.type || 'Unknown'}</p>`;
+                results[name].fileInfo = {
+                    name: name,
+                    size: (item.value.size / 1024).toFixed(2) + ' KB',
+                    type: item.value.type || 'Unknown'
+                };
+            }
+
+            try {
+                // File preview
+                if (isFile && ['extract', 'all'].includes(mode) && (item.value.type.startsWith('image/') || item.value.type === 'application/pdf')) {
+                    previewFile(item.value, previewDiv);
+                }
+
+                // Extract content
+                if (isFile && ['extract', 'all'].includes(mode)) {
+                    const textContent = await readFileAsText(item.value);
+                    results[name].extractedContent = truncateText(textContent, 1000);
+                    outputDiv.innerHTML += '<p><strong>Extracted File Content:</strong></p>';
+                    outputDiv.innerHTML += `<pre>${results[name].extractedContent}</pre>`;
+                }
+
+                // Dump bytecode
+                if (isFile && ['bytecode', 'all'].includes(mode)) {
+                    const byteArray = await readFileAsArrayBuffer(item.value);
+                    results[name].bytecode = arrayBufferToHex(byteArray.slice(0, 200));
+                    outputDiv.innerHTML += '<p><strong>Dumped Bytecode (Hexadecimal):</strong></p>';
+                    outputDiv.innerHTML += `<div class="hex-viewer">${formatHexViewer(results[name].bytecode)}</div>`;
+                }
+
+                // Lua analysis
+                if (isFile && ['lua', 'all'].includes(mode) && name.endsWith('.lua')) {
+                    const textContent = await readFileAsText(item.value);
+                    results[name].luaAnalysis = analyzeLuaCode(textContent);
+                    editor.setValue(results[name].luaAnalysis);
+                    outputDiv.innerHTML += '<p><strong>Lua Analysis:</strong></p>';
+                    outputDiv.innerHTML += `<pre>${results[name].luaAnalysis}</pre>`;
+                }
+
+                // URL extraction
+                if (isFile && ['urls', 'all'].includes(mode)) {
+                    const textContent = await readFileAsText(item.value);
+                    results[name].urls = extractUrls(textContent);
+                    outputDiv.innerHTML += '<p><strong>Extracted URLs:</strong></p>';
+                    outputDiv.innerHTML += results[name].urls.length > 0
+                        ? `<ul>${results[name].urls.map(url => `<li><a href="${url}" target="_blank">${url}</a></li>`).join('')}</ul>`
+                        : '<p>No URLs found in the file.</p>';
+                }
+
+                // Metadata extraction
+                if (isFile && ['metadata', 'all'].includes(mode)) {
+                    results[name].metadata = await extractMetadata(item.value);
+                    outputDiv.innerHTML += '<p><strong>File Metadata:</strong></p>';
+                    outputDiv.innerHTML += `<pre>${JSON.stringify(results[name].metadata, null, 2)}</pre>`;
+                }
+
+                // Security analysis
+                if (isFile && ['security', 'all'].includes(mode)) {
+                    const textContent = await readFileAsText(item.value);
+                    results[name].security = analyzeSecurity(textContent);
+                    outputDiv.innerHTML += '<p><strong>Security Analysis:</strong></p>';
+                    outputDiv.innerHTML += `<pre>${results[name].security}</pre>`;
+                }
+
+                // AI analysis
+                if (['ai', 'all'].includes(mode)) {
+                    const textContent = isFile ? await readFileAsText(item.value) : item.value;
+                    results[name].aiAnalysis = simulateAIAnalysis(textContent);
+                    outputDiv.innerHTML += '<p><strong>AI Analysis:</strong></p>';
+                    outputDiv.innerHTML += `<pre>${results[name].aiAnalysis}</pre>`;
+                }
+
+                // Malware scan
+                if (isFile && ['malware', 'all'].includes(mode)) {
+                    const byteArray = await readFileAsArrayBuffer(item.value);
+                    results[name].malware = await scanMalware(byteArray);
+                    outputDiv.innerHTML += '<p><strong>Malware Scan (VirusTotal Simulation):</strong></p>';
+                    outputDiv.innerHTML += `<pre>${results[name].malware}</pre>`;
+                }
+
+                // Packer detection
+                if (isFile && ['packer', 'all'].includes(mode)) {
+                    const byteArray = await readFileAsArrayBuffer(item.value);
+                    results[name].packer = detectPacker(byteArray);
+                    outputDiv.innerHTML += '<p><strong>Packer Detection:</strong></p>';
+                    outputDiv.innerHTML += `<pre>${results[name].packer}</pre>`;
+                }
+
+                // Sandbox analysis
+                if (isFile && ['sandbox', 'all'].includes(mode)) {
+                    results[name].sandbox = simulateSandbox(item.value);
+                    outputDiv.innerHTML += '<p><strong>Sandbox Analysis (Simulation):</strong></p>';
+                    outputDiv.innerHTML += `<pre>${results[name].sandbox}</pre>`;
+                }
+
+                // IP analysis
+                if (!isFile && ['ip', 'all'].includes(mode)) {
+                    results[name].ipAnalysis = simulateIPAnalysis(item.value);
+                    outputDiv.innerHTML += '<p><strong>IP Analysis (AbuseIPDB, IPVoid Simulation):</strong></p>';
+                    outputDiv.innerHTML += `<pre>${results[name].ipAnalysis}</pre>`;
+                }
+
+                // DNS lookup
+                if (!isFile && ['dns', 'all'].includes(mode)) {
+                    results[name].dns = simulateDNSLookup(item.value);
+                    outputDiv.innerHTML += '<p><strong>DNS Lookup (Simulation):</strong></p>';
+                    outputDiv.innerHTML += `<pre>${results[name].dns}</pre>`;
+                }
+
+                // Subdomain enumeration
+                if (!isFile && ['subdomain', 'all'].includes(mode)) {
+                    results[name].subdomains = simulateSubdomainEnumeration(item.value);
+                    outputDiv.innerHTML += '<p><strong>Subdomain Enumeration (Simulation):</strong></p>';
+                    outputDiv.innerHTML += `<pre>${results[name].subdomains}</pre>`;
+                }
+
+                // Reverse IP lookup
+                if (!isFile && ['reverseip', 'all'].includes(mode)) {
+                    results[name].reverseIP = simulateReverseIP(item.value);
+                    outputDiv.innerHTML += '<p><strong>Reverse IP Lookup (Simulation):</strong></p>';
+                    outputDiv.innerHTML += `<pre>${results[name].reverseIP}</pre>`;
+                }
+
+                // SSL/TLS info
+                if (!isFile && ['ssl', 'all'].includes(mode)) {
+                    results[name].ssl = simulateSSLInfo(item.value);
+                    outputDiv.innerHTML += '<p><strong>SSL/TLS Certificate Info (Simulation):</strong></p>';
+                    outputDiv.innerHTML += `<pre>${results[name].ssl}</pre>`;
+                }
+
+                // Threat intelligence
+                if (!isFile && ['threat', 'all'].includes(mode)) {
+                    results[name].threat = simulateThreatIntelligence(item.value);
+                    outputDiv.innerHTML += '<p><strong>Threat Intelligence (VirusTotal, Shodan, HIBP Simulation):</strong></p>';
+                    outputDiv.innerHTML += `<pre>${results[name].threat}</pre>`;
+                }
+
+                // IP geolocation
+                if (!isFile && ['geo', 'all'].includes(mode)) {
+                    results[name].geo = simulateGeoIP(item.value);
+                    outputDiv.innerHTML += '<p><strong>IP Geolocation (Simulation):</strong></p>';
+                    outputDiv.innerHTML += `<pre>${results[name].geo}</pre>`;
+                    visualizeGeoIP(item.value);
+                }
+
+                // Traceroute/Ping
+                if (!isFile && ['traceroute', 'all'].includes(mode)) {
+                    results[name].traceroute = simulateTraceroute(item.value);
+                    outputDiv.innerHTML += '<p><strong>Traceroute/Ping (Simulation):</strong></p>';
+                    outputDiv.innerHTML += `<pre>${results[name].traceroute}</pre>`;
+                }
+
+                // Port scanning
+                if (!isFile && ['port', 'all'].includes(mode)) {
+                    results[name].portScan = simulatePortScan(item.value);
+                    outputDiv.innerHTML += '<p><strong>Port Scanning (Simulation):</strong></p>';
+                    outputDiv.innerHTML += `<pre>${results[name].portScan}</pre>`;
+                }
+
+                // Historical Whois
+                if (!isFile && ['whois', 'all'].includes(mode)) {
+                    results[name].whois = simulateWhois(item.value);
+                    outputDiv.innerHTML += '<p><strong>Historical Whois (Simulation):</strong></p>';
+                    outputDiv.innerHTML += `<pre>${results[name].whois}</pre>`;
+                    visualizeTimeline(item.value);
+                }
+
+                // Calculate hashes
+                if (isFile && ['hashes', 'all'].includes(mode)) {
+                    const byteArray = await readFileAsArrayBuffer(item.value);
+                    results[name].hashes = await calculateHashes(byteArray);
+                    outputDiv.innerHTML += '<p><strong>File Hashes:</strong></p>';
+                    outputDiv.innerHTML += `<pre>${results[name].hashes}</pre>`;
+                }
+
+                // Packet analysis
+                if (['packet', 'all'].includes(mode)) {
+                    const textContent = isFile ? await readFileAsText(item.value) : item.value;
+                    results[name].packet = simulatePacketAnalysis(textContent);
+                    outputDiv.innerHTML += '<p><strong>Packet Analysis (Simulation):</strong></p>';
+                    outputDiv.innerHTML += `<pre>${results[name].packet}</pre>`;
+                }
+
+                // Obfuscation detection
+                if (isFile && ['obfuscation', 'all'].includes(mode)) {
+                    const textContent = await readFileAsText(item.value);
+                    results[name].obfuscation = detectObfuscation(textContent);
+                    outputDiv.innerHTML += '<p><strong>Obfuscation Detection:</strong></p>';
+                    outputDiv.innerHTML += `<pre>${results[name].obfuscation}</pre>`;
+                }
+
+                // Deobfuscate code
+                if (isFile && ['deobfuscate', 'all'].includes(mode)) {
+                    const textContent = await readFileAsText(item.value);
+                    results[name].deobfuscated = deobfuscateCode(textContent);
+                    outputDiv.innerHTML += '<p><strong>Deobfuscated Code:</strong></p>';
+                    outputDiv.innerHTML += `<pre>${results[name].deobfuscated}</pre>`;
+                    editor.setValue(results[name].deobfuscated);
+                }
+
+                // Beautify code
+                if (isFile && ['beautify', 'all'].includes(mode)) {
+                    const textContent = await readFileAsText(item.value);
+                    results[name].beautified = beautifyCode(textContent, name);
+                    outputDiv.innerHTML += '<p><strong>Beautified Code:</strong></p>';
+                    outputDiv.innerHTML += `<pre>${results[name].beautified}</pre>`;
+                    editor.setValue(results[name].beautified);
+                }
+
+                // String analysis
+                if (isFile && ['strings', 'all'].includes(mode)) {
+                    const textContent = await readFileAsText(item.value);
+                    results[name].strings = analyzeStrings(textContent);
+                    outputDiv.innerHTML += '<p><strong>String Analysis:</strong></p>';
+                    outputDiv.innerHTML += `<pre>${results[name].strings}</pre>`;
+                }
+
+                // Network latency
+                if (!isFile && ['latency', 'all'].includes(mode)) {
+                    results[name].latency = simulateNetworkLatency(item.value);
+                    outputDiv.innerHTML += '<p><strong>Network Latency (Simulation):</strong></p>';
+                    outputDiv.innerHTML += `<pre>${results[name].latency}</pre>`;
+                }
+
+                // 3D visualization (for files)
+                if (isFile && ['all'].includes(mode)) {
+                    if (!visualizeFileStructure3D(name)) {
+                        outputDiv.innerHTML += '<p class="error">Failed to load 3D visualization: Three.js not available or canvas not found.</p>';
+                    }
+                }
+
+                // Reputation score
+                if (['all', 'malware', 'ip', 'threat'].includes(mode)) {
+                    results[name].reputation = calculateReputation(results[name]);
+                    reputationDiv.innerHTML = `<p class="reputation-score reputation-${results[name].reputation.status.toLowerCase()}">Reputation Score: ${results[name].reputation.status}</p>`;
+                }
+
+            } catch (error) {
+                outputDiv.innerHTML += `<p class="error">Error processing ${isFile ? 'file' : 'URL/IP'}: ${error.message}</p>`;
+                console.error('Processing error:', error);
+            }
+            saveResults();
+        }
+
+        // Run Lua script
+        async function runLuaScript() {
+            const fileInput = document.getElementById('fileInput');
+            const outputDiv = document.getElementById('output');
+            const file = fileInput.files[currentFileIndex];
+            if (!file || !file.name.endsWith('.lua')) {
+                outputDiv.innerHTML += '<p class="error">Please select a Lua file to run the script!</p>';
+                return;
+            }
+            try {
+                const textContent = await readFileAsText(file);
+                results[file.name].luaOutput = `Lua Output: Execution successful (simulation).\nNote: Use a LuaJIT or unluac backend for real execution.`;
+                outputDiv.innerHTML += '<p><strong>Lua Output:</strong></p>';
+                outputDiv.innerHTML += `<pre>${results[file.name].luaOutput}</pre>`;
+            } catch (error) {
+                outputDiv.innerHTML += `<p class="error">Lua execution error: ${error.message}</p>`;
+                console.error('Lua execution error:', error);
+            }
+        }
+
+        // Contextual search
+        async function searchContext() {
+            const contextSearch = document.getElementById('contextSearch').value.trim();
+            const outputDiv = document.getElementById('output');
+            if (!contextSearch) {
+                outputDiv.innerHTML += '<p class="error">Please enter a keyword for contextual search!</p>';
+                return;
+            }
+
+            const fileInput = document.getElementById('fileInput');
+            const file = fileInput.files[currentFileIndex];
+            if (!file) {
+                outputDiv.innerHTML += '<p class="error">Please select a file for search!</p>';
+                return;
+            }
+            const textContent = await readFileAsText(file);
+            const regex = new RegExp(contextSearch, 'gi');
+            const matches = textContent.match(regex) || [];
+            outputDiv.innerHTML += '<p><strong>Contextual Search Results:</strong></p>';
+            outputDiv.innerHTML += matches.length > 0
+                ? `<pre>${textContent.replace(regex, `<span style="background-color: yellow; color: black;">${contextSearch}</span>`)}</pre>`
+                : '<p>No matching results found.</p>';
+        }
+
+        // Preview file
+        function previewFile(file, previewDiv) {
+            if (file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    previewDiv.innerHTML = `<img src="${reader.result}" alt="Preview">`;
+                };
+                reader.readAsDataURL(file);
+            } else if (file.type === 'application/pdf') {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    previewDiv.innerHTML = `<iframe src="${reader.result}" title="PDF Preview"></iframe>`;
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // File reading utilities
+        async function readFileAsText(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = () => reject(reader.error);
+                reader.readAsText(file);
+            });
+        }
+
+        async function readFileAsArrayBuffer(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = () => reject(reader.error);
+                reader.readAsArrayBuffer(file);
+            });
+        }
+
+        function arrayBufferToHex(buffer) {
+            const byteArray = new Uint8Array(buffer);
+            return Array.from(byteArray)
+                .map(byte => byte.toString(16).padStart(2, '0'))
+                .join('');
+        }
+
+        function formatHexViewer(hex) {
+            const bytes = hex.match(/.{1,2}/g) || [];
+            let formatted = '';
+            for (let i = 0; i < bytes.length; i += 16) {
+                const chunk = bytes.slice(i, i + 16);
+                formatted += `${i.toString(16).padStart(8, '0')}: ${chunk.join(' ')}\n`;
+            }
+            return formatted;
+        }
+
+        function truncateText(text, maxLength) {
+            if (text.length > maxLength) {
+                return text.substring(0, maxLength) + '...';
+            }
+            return text;
+        }
+
+        // Analysis functions
+        function analyzeLuaCode(code) {
+            const functions = code.match(/(function\s+[^\s(]+)/g) || [];
+            const variables = code.match(/(local\s+[^\s=]+)/g) || [];
+            const loops = code.match(/(for\s+|while\s+)/g) || [];
+            const suggestions = variables.length > 10 ? 'Warning: Many local variables detected, consider refactoring.' : '';
+            return `-- Lua Analysis --
+Functions: ${functions.join(', ') || 'None found'}
+Variables: ${variables.join(', ') || 'None found'}
+Loops: ${loops.join(', ') || 'None found'}
+Suggestions: ${suggestions}
+Code:
+${code}
+-- End Analysis --`;
+        }
+
+        function extractUrls(text) {
+            const urlRegex = /(https?:\/\/[^\s]+)/g;
+            return text.match(urlRegex) || [];
+        }
+
+        async function extractMetadata(file) {
+            return {
+                name: file.name,
+                size: file.size,
+                type: file.type,
+                lastModified: new Date(file.lastModified).toISOString(),
+                note: 'Full metadata requires a library like exif-js.'
+            };
+        }
+
+        function analyzeSecurity(content) {
+            const suspiciousPatterns = [/eval\(/, /document\.execCommand/, /<script>/i, /os\.execute/, /loadstring/];
+            const issues = suspiciousPatterns.filter(pattern => pattern.test(content));
+            return issues.length > 0
+                ? `Warning: Suspicious patterns detected - ${issues.map(p => p.toString()).join(', ')}`
+                : 'No security issues detected.';
+        }
+
+        function simulateAIAnalysis(content) {
+            const wordCount = content.split(/\s+/).length;
+            const uniqueWords = new Set(content.toLowerCase().match(/\w+/g)).size;
+            const complexity = content.includes('function') && content.includes('local') ? 'Complex code' : 'Simple text';
+            return `Level 900 AI Analysis:
+- Word Count: ${wordCount}
+- Unique Words: ${uniqueWords}
+- Complexity: ${complexity}
+- Suggestions: ${content.includes('function') ? 'Check function efficiency.' : 'Text is unstructured.'}
+Note: Use xAI API (https://x.ai/api) for real AI analysis.`;
+        }
+
+        async function scanMalware(buffer) {
+            const byteArray = new Uint8Array(buffer);
+            const md5 = arrayBufferToHex(byteArray).slice(0, 32);
+            const sha1 = arrayBufferToHex(byteArray).slice(0, 40);
+            const sha256 = arrayBufferToHex(byteArray).slice(0, 64);
+            const result = `VirusTotal Scan Simulation:
+- MD5: ${md5}
+- SHA1: ${sha1}
+- SHA256: ${sha256}
+- Status: ${md5.includes('00') ? 'Malicious (simulation)' : 'Clean (simulation)'}
+Note: Use VirusTotal API (https://www.virustotal.com) for real scans.`;
+            return result;
+        }
+
+        function detectPacker(buffer) {
+            const byteArray = new Uint8Array(buffer);
+            const header = arrayBufferToHex(byteArray.slice(0, 4));
+            const isPacked = header.includes('4d5a') ? 'Detected UPX/Themida (simulation)' : 'No packer detected (simulation)';
+            return `Packer Detection:
+- Header: ${header}
+- Status: ${isPacked}
+Note: Use tools like PEiD for real detection.`;
+        }
+
+        function simulateSandbox(file) {
+            return `Sandbox Analysis Simulation:
+- File: ${file.name}
+- Network: No suspicious network activity (simulation)
+- Registry: No registry changes (simulation)
+- File Changes: No new files created (simulation)
+Note: Use a sandbox like Cuckoo for real analysis.`;
+        }
+
+        async function calculateHashes(buffer) {
+            try {
+                const md5 = await crypto.subtle.digest('MD5', buffer);
+                const sha1 = await crypto.subtle.digest('SHA-1', buffer);
+                const sha256 = await crypto.subtle.digest('SHA-256', buffer);
+                return `File Hashes:
+- MD5: ${arrayBufferToHex(md5)}
+- SHA1: ${arrayBufferToHex(sha1)}
+- SHA256: ${arrayBufferToHex(sha256)}`;
+            } catch (error) {
+                return `Error calculating hashes: ${error.message}\nNote: Ensure the browser supports SubtleCrypto.`;
+            }
+        }
+
+        function simulatePacketAnalysis(content) {
+            const httpTraffic = content.includes('GET') || content.includes('POST') ? 'HTTP/HTTPS traffic detected' : 'No HTTP/HTTPS traffic';
+            const suspicious = content.includes('malicious') || content.includes('exploit') ? 'Suspicious payloads detected' : 'No suspicious payloads';
+            return `Packet Analysis Simulation:
+- Traffic: ${httpTraffic}
+- Payload: ${suspicious}
+- Protocols: TCP, UDP (simulation)
+Note: Use tools like Wireshark or a backend packet analyzer for real analysis.`;
+        }
+
+        function detectObfuscation(content) {
+            const isMinified = content.length > 1000 && !content.includes('\n') ? 'Minified code detected' : 'No minification';
+            const isEncoded = content.includes('base64') || content.includes('eval') ? 'Possible encoded content' : 'No encoding';
+            const entropy = calculateEntropy(content);
+            return `Obfuscation Detection:
+- Minification: ${isMinified}
+- Encoding: ${isEncoded}
+- Entropy: ${entropy.toFixed(2)} (high entropy may indicate obfuscation)
+Note: Use tools like JSDetox or Lua beautifiers for detailed analysis.`;
+        }
+
+        function calculateEntropy(text) {
+            const charCount = {};
+            for (const char of text) {
+                charCount[char] = (charCount[char] || 0) + 1;
+            }
+            let entropy = 0;
+            const len = text.length;
+            for (const char in charCount) {
+                const p = charCount[char] / len;
+                entropy -= p * Math.log2(p);
+            }
+            return entropy;
+        }
+
+        function deobfuscateCode(content) {
+            let result = content;
+            let output = 'Deobfuscation Results:\n';
+
+            // Binary Bits
+            const binaryRegex = /[01]{8,}/g;
+            const binaryMatches = content.match(binaryRegex) || [];
+            if (binaryMatches.length) {
+                const decoded = binaryMatches.map(bin => {
+                    try {
+                        let text = '';
+                        for (let i = 0; i < bin.length; i += 8) {
+                            const byte = bin.slice(i, i + 8);
+                            text += String.fromCharCode(parseInt(byte, 2));
+                        }
+                        return text;
+                    } catch (e) {
+                        return null;
+                    }
+                }).filter(t => t);
+                output += `- Binary Bits: ${decoded.length ? decoded.join(', ') : 'None decoded'}\n`;
+                result = result.replace(binaryRegex, match => decoded.shift() || match);
+            } else {
+                output += `- Binary Bits: None found\n`;
+            }
+
+            // ASCII Numbers
+            const asciiRegex = /\b(\d{1,3}\s+){2,}\d{1,3}\b/g;
+            const asciiMatches = content.match(asciiRegex) || [];
+            if (asciiMatches.length) {
+                const decoded = asciiMatches.map(seq => {
+                    try {
+                        return seq.trim().split(/\s+/).map(num => String.fromCharCode(parseInt(num))).join('');
+                    } catch (e) {
+                        return null;
+                    }
+                }).filter(t => t);
+                output += `- ASCII Numbers: ${decoded.length ? decoded.join(', ') : 'None decoded'}\n`;
+                result = result.replace(asciiRegex, match => decoded.shift() || match);
+            } else {
+                output += `- ASCII Numbers: None found\n`;
+            }
+
+            // Hex
+            const hexRegex = /\b[0-9a-fA-F]{2,}\b/g;
+            const hexMatches = content.match(hexRegex) || [];
+            if (hexMatches.length) {
+                const decoded = hexMatches.map(hex => {
+                    try {
+                        return hex.match(/.{1,2}/g).map(h => String.fromCharCode(parseInt(h, 16))).join('');
+                    } catch (e) {
+                        return null;
+                    }
+                }).filter(t => t);
+                output += `- Hex: ${decoded.length ? decoded.join(', ') : 'None decoded'}\n`;
+                result = result.replace(hexRegex, match => decoded.shift() || match);
+            } else {
+                output += `- Hex: None found\n`;
+            }
+
+            // XOR (simple single-byte key)
+            const xorRegex = /(?:\\x[0-9a-fA-F]{2}){4,}/g;
+            const xorMatches = content.match(xorRegex) || [];
+            if (xorMatches.length) {
+                const decoded = xorMatches.map(str => {
+                    try {
+                        const bytes = str.match(/\\x([0-9a-fA-F]{2})/g).map(h => parseInt(h.slice(2), 16));
+                        for (let key = 0; key < 256; key++) {
+                            const text = bytes.map(b => String.fromCharCode(b ^ key)).join('');
+                            if (/^[a-zA-Z0-9\s]+$/.test(text)) {
+                                return text;
+                            }
+                        }
+                        return null;
+                    } catch (e) {
+                        return null;
+                    }
+                }).filter(t => t);
+                output += `- XOR: ${decoded.length ? decoded.join(', ') : 'None decoded (tried keys 0-255)'}\n`;
+                result = result.replace(xorRegex, match => decoded.shift() || match);
+            } else {
+                output += `- XOR: None found\n`;
+            }
+
+            // Base64
+            const base64Regex = /[A-Za-z0-9+/=]{20,}/g;
+            const base64Matches = content.match(base64Regex) || [];
+            if (base64Matches.length) {
+                const decoded = base64Matches.map(b64 => {
+                    try {
+                        return atob(b64);
+                    } catch (e) {
+                        return null;
+                    }
+                }).filter(t => t);
+                output += `- Base64: ${decoded.length ? decoded.join(', ') : 'None decoded'}\n`;
+                result = result.replace(base64Regex, match => decoded.shift() || match);
+            } else {
+                output += `- Base64: None found\n`;
+            }
+
+            // String Encryption (simple Caesar cipher)
+            const stringRegex = /['"]([A-Za-z\s]{10,})['"]/g;
+            const stringMatches = content.match(stringRegex) || [];
+            if (stringMatches.length) {
+                const decoded = stringMatches.map(str => {
+                    try {
+                        const text = str.slice(1, -1);
+                        for (let shift = 1; shift < 26; shift++) {
+                            const decrypted = text.replace(/[A-Za-z]/g, c => {
+                                const code = c.charCodeAt(0);
+                                return String.fromCharCode(
+                                    (code >= 65 && code <= 90)
+                                        ? ((code - 65 - shift + 26) % 26) + 65
+                                        : ((code - 97 - shift + 26) % 26) + 97
+                                );
+                            });
+                            if (/^[a-zA-Z\s]+$/.test(decrypted) && decrypted.includes(' ')) {
+                                return decrypted;
+                            }
+                        }
+                        return null;
+                    } catch (e) {
+                        return null;
+                    }
+                }).filter(t => t);
+                output += `- String Encryption: ${decoded.length ? decoded.join(', ') : 'None decoded (tried Caesar cipher)'}\n`;
+                result = result.replace(stringRegex, match => decoded.shift() || match);
+            } else {
+                output += `- String Encryption: None found\n`;
+            }
+
+            // Variable Renaming
+            const varRegex = /_0x[a-f0-9]{3,}/g;
+            let varCounter = 0;
+            if (varRegex.test(result)) {
+                result = result.replace(varRegex, () => `var${varCounter++}`);
+                output += `- Variable Renaming: Renamed ${varCounter} obfuscated variables\n`;
+            } else {
+                output += `- Variable Renaming: None found\n`;
+            }
+
+            // Code Flow Obfuscation (simplified)
+            const loopRegex = /while\s*\(\s*true\s*\)\s*{([^}]*)}/g;
+            if (loopRegex.test(result)) {
+                result = result.replace(loopRegex, (match, body) => body);
+                output += `- Code Flow: Removed simple infinite loops\n`;
+            } else {
+                output += `- Code Flow: No simple infinite loops found\n`;
+            }
+
+            // Comment Removal
+            const commentRegex = /(\/\/.*?$)|(\/\*[\s\S]*?\*\/)/gm;
+            if (commentRegex.test(result)) {
+                result = result.replace(commentRegex, '');
+                output += `- Comment Removal: Removed comments\n`;
+            } else {
+                output += `- Comment Removal: None found\n`;
+            }
+
+            output += `\nDeobfuscated Code:\n${result}\nNote: Advanced deobfuscation requires tools like JSDetox or Lua beautifiers.`;
+            return output;
+        }
+
+        function beautifyCode(content, filename) {
+            let result = content;
+            try {
+                if (filename.endsWith('.js')) {
+                    // Simple JavaScript beautification
+                    result = content.replace(/;/g, ';\n')
+                        .replace(/{/g, '{\n')
+                        .replace(/}/g, '\n}\n')
+                        .replace(/(\n\s*\n)+/g, '\n');
+                    const lines = result.split('\n').map(line => line.trim() ? '  ' + line.trim() : line);
+                    result = lines.join('\n');
+                } else if (filename.endsWith('.lua')) {
+                    // Simple Lua beautification
+                    result = content.replace(/;/g, ';\n')
+                        .replace(/{/g, '{\n')
+                        .replace(/}/g, '\n}\n')
+                        .replace(/(local\s|function\s)/g, '\n$1')
+                        .replace(/(\n\s*\n)+/g, '\n');
+                    const lines = result.split('\n').map(line => line.trim() ? '  ' + line.trim() : line);
+                    result = lines.join('\n');
+                }
+                return `Beautified Code:\n${result}\nNote: Use libraries like js-beautify or LuaFormatter for advanced formatting.`;
+            } catch (error) {
+                return `Error beautifying code: ${error.message}\nOriginal Code:\n${content}`;
+            }
+        }
+
+        function analyzeStrings(content) {
+            const stringRegex = /(['"])(.*?)\1/g;
+            const strings = content.match(stringRegex) || [];
+            const suspicious = strings.filter(s => s.includes('http') || s.includes('eval') || s.includes('base64'));
+            return `String Analysis:
+- Total Strings: ${strings.length}
+- Suspicious Strings: ${suspicious.length ? suspicious.join('\n') : 'None'}
+Note: Suspicious strings may indicate URLs or encoded data.`;
+        }
+
+        function simulateNetworkLatency(input) {
+            const latency = input.includes('8.8.8.8') ? '10ms' : '50ms';
+            return `Network Latency Simulation:
+- Input: ${input}
+- Latency: ${latency}
+- Packet Loss: 0% (simulation)
+Note: Use WebSocket or fetch-based ping for real latency tests.`;
+        }
+
+        function simulateIPAnalysis(ip) {
+            const isMalicious = ip.includes('8.8.8.8') ? 'Safe' : 'Suspicious (simulation)';
+            return `IP Analysis Simulation (AbuseIPDB, IPVoid):
+- IP: ${ip}
+- AbuseIPDB: ${isMalicious}, Confidence Score: 10% (simulation)
+- IPVoid: ${isMalicious}, Blacklist: None (simulation)
+Note: Use APIs like AbuseIPDB (https://www.abuseipdb.com) and IPVoid (https://www.ipvoid.com).`;
+        }
+
+        function simulateDNSLookup(domain) {
+            return `DNS Lookup Simulation:
+- Domain: ${domain}
+- A Record: 93.184.216.34 (simulation)
+- MX Record: mail.${domain} (simulation)
+- TXT Record: v=spf1 include:_spf.google.com ~all (simulation)
+- NS Record: ns1.${domain} (simulation)
+Note: Use libraries like dns.js or APIs like Cloudflare for real lookups.`;
+        }
+
+        function simulateSubdomainEnumeration(domain) {
+            return `Subdomain Enumeration Simulation:
+- Domain: ${domain}
+- Subdomains: 
+  - www.${domain}
+  - mail.${domain}
+  - api.${domain}
+Note: Use tools like Sublist3r or Amass for real enumeration.`;
+        }
+
+        function simulateReverseIP(ip) {
+            return `Reverse IP Lookup Simulation:
+- IP: ${ip}
+- Websites: 
+  - example.com
+  - test.com
+Note: Use APIs like HackerTarget for real reverse IP lookups.`;
+        }
+
+        function simulateSSLInfo(domain) {
+            return `SSL/TLS Certificate Info Simulation:
+- Domain: ${domain}
+- Issuer: Let's Encrypt (simulation)
+- Expiry: 2025-12-31 (simulation)
+- Validity: Valid (simulation)
+Note: Use libraries like ssl-cert or APIs like SSLLabs for real info.`;
+        }
+
+        function simulateThreatIntelligence(input) {
+            const isMalicious = input.includes('8.8.8.8') || input.includes('example.com') ? 'Safe' : 'Suspicious (simulation)';
+            return `Threat Intelligence Simulation:
+- Input: ${input}
+- VirusTotal: ${isMalicious}, 0/70 detections (simulation)
+- Shodan: Ports 80, 443 open (simulation)
+- HaveIBeenPwned: No related email breaches (simulation)
+Note: Use APIs like VirusTotal (https://www.virustotal.com), Shodan (https://www.shodan.io), HIBP (https://haveibeenpwned.com).`;
+        }
+
+        function simulateGeoIP(ip) {
+            const coords = ip.includes('8.8.8.8') ? [37.751, -97.822] : [51.5074, -0.1278];
+            return `IP Geolocation Simulation:
+- IP: ${ip}
+- Location: ${coords[0]}, ${coords[1]} (simulation)
+- City: ${ip.includes('8.8.8.8') ? 'Wichita, KS' : 'London, UK'}
+- ISP: Simulated ISP
+Note: Use APIs like ip-api.com for real geolocation.`;
+        }
+
+        function simulateTraceroute(ip) {
+            return `Traceroute/Ping Simulation:
+- IP: ${ip}
+- Hops: 
+  - 192.168.1.1 (1ms)
+  - 10.0.0.1 (5ms)
+  - ${ip} (10ms)
+- Ping: 10ms (simulation)
+Note: Use libraries like node-traceroute for real traceroute.`;
+        }
+
+        function simulatePortScan(ip) {
+            return `Port Scanning Simulation:
+- IP: ${ip}
+- Ports: 
+  - 80: Open (HTTP)
+  - 443: Open (HTTPS)
+  - 22: Closed
+Note: Use nmap or libraries like node-nmap for real scans.`;
+        }
+
+        function simulateWhois(domain) {
+            return `Historical Whois Simulation:
+- Domain: ${domain}
+- Registered: 2020-01-01 (simulation)
+- Last Updated: 2025-01-01 (simulation)
+- Registrar: GoDaddy (simulation)
+Note: Use APIs like WhoisXML for real whois data.`;
+        }
+
+        function visualizeFileStructure3D(fileName) {
+            if (!renderer || !scene || !camera) {
+                console.error('Three.js not initialized');
+                return false;
+            }
+            scene.clear();
+            const geometry = new THREE.BoxGeometry(1, 1, 1);
+            const material = new THREE.MeshBasicMaterial({ color: 0x3498db });
+            const cube = new THREE.Mesh(geometry, material);
+            cube.position.set(0, 0, 0);
+            scene.add(cube);
+            const animate = () => {
+                requestAnimationFrame(animate);
+                cube.rotation.x += 0.01;
+                cube.rotation.y += 0.01;
+                try {
+                    renderer.render(scene, camera);
+                } catch (error) {
+                    console.error('3D rendering error:', error);
+                    return false;
+                }
+            };
+            animate();
+            return true;
+        }
+
+        function visualizeGeoIP(ip) {
+            if (!map) {
+                console.error('Leaflet.js not initialized');
+                return;
+            }
+            map.eachLayer(layer => {
+                if (layer instanceof L.Marker) map.removeLayer(layer);
+            });
+            const coords = ip.includes('8.8.8.8') ? [37.751, -97.822] : [51.5074, -0.1278];
+            L.marker(coords).addTo(map)
+                .bindPopup(`IP: ${ip}<br>Location: ${coords[0]}, ${coords[1]}`)
+                .openPopup();
+            map.setView(coords, 10);
+        }
+
+        function visualizeTimeline(domain) {
+            const timelineCanvas = document.getElementById('timelineCanvas');
+            if (!timelineCanvas) {
+                console.error('timelineCanvas element not found');
+                return;
+            }
+            const items = new vis.DataSet([
+                { id: 1, content: 'Domain Registered', start: '2020-01-01' },
+                { id: 2, content: 'DNS Updated', start: '2022-06-01' },
+                { id: 3, content: 'Owner Changed', start: '2025-01-01' }
+            ]);
+            new vis.Timeline(timelineCanvas, items, {});
+        }
+
+        function calculateReputation(result) {
+            let score = 0;
+            if (result.malware && result.malware.includes('Malicious')) score += 50;
+            if (result.security && result.security.includes('Suspicious')) score += 30;
+            if (result.ipAnalysis && result.ipAnalysis.includes('Suspicious')) score += 20;
+            if (result.threat && result.threat.includes('Suspicious')) score += 20;
+            const status = score > 50 ? 'Malicious' : score > 20 ? 'Suspicious' : 'Safe';
+            return { score, status };
+        }
+
+        function exportResults(format) {
+            if (!Object.keys(results).length) {
+                alert('No results to export!');
+                return;
+            }
+            if (format === 'json') {
+                const blob = new Blob([JSON.stringify(results, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'moon_results.json';
+                a.click();
+                URL.revokeObjectURL(url);
+            } else if (format === 'pdf') {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
+                doc.setFontSize(16);
+                doc.text('Moon Report - Security Analysis', 10, 10);
+                let y = 20;
+                for (const name in results) {
+                    doc.setFontSize(12);
+                    doc.text(`Item: ${name}`, 10, y);
+                    y += 10;
+                    doc.setFontSize(10);
+                    for (const key in results[name]) {
+                        doc.text(`${key}: ${truncateText(JSON.stringify(results[name][key]), 100)}`, 10, y);
+                        y += 10;
+                    }
+                    y += 10;
+                }
+                doc.save('moon_results.pdf');
+            }
+        }
+
+        function saveResults() {
+            localStorage.setItem('moon_results', JSON.stringify(results));
+        }
+
+        function loadSavedResults() {
+            const saved = localStorage.getItem('moon_results');
+            if (saved) {
+                results = JSON.parse(saved);
+                const outputDiv = document.getElementById('output');
+                outputDiv.innerHTML = '<h3>Saved Results</h3>';
+                for (const name in results) {
+                    outputDiv.innerHTML += `<p><strong>Item: ${name}</strong></p>`;
+                    outputDiv.innerHTML += `<pre>${JSON.stringify(results[name], null, 2)}</pre>`;
+                }
+            } else {
+                alert('No saved results found!');
+            }
+        }
+
+        function shareResults() {
+            alert('Simulation of sharing results to cloud. Integrate with AWS S3 or Firebase for real sharing.');
+        }
+
+        // Switch tab
+        function switchTab(index) {
+            currentFileIndex = index;
+            const tabs = document.getElementsByClassName('tab');
+            for (let tab of tabs) tab.classList.remove('active');
+            tabs[index].classList.add('active');
+            const fileInput = document.getElementById('fileInput');
+            const urlInput = document.getElementById('urlInput').value.trim();
+            let items = [];
+            if (fileInput.files.length) {
+                items = Array.from(fileInput.files).map(file => ({ type: 'file', value: file, name: file.name }));
+            }
+            if (urlInput) {
+                items.push({ type: 'url', value: urlInput, name: urlInput });
+            }
+            processSingleItem(items[index], 'all', document.getElementById('output'), document.getElementById('preview'), document.getElementById('reputationScore'));
+        }
+
+        // Drag-and-drop event listeners
+        const uploadSection = document.getElementById('uploadSection');
+        uploadSection.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadSection.classList.add('dragover');
+        });
+        uploadSection.addEventListener('dragleave', () => {
+            uploadSection.classList.remove('dragover');
+        });
+        uploadSection.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadSection.classList.remove('dragover');
+            document.getElementById('fileInput').files = e.dataTransfer.files;
+            processFiles('all');
+        });
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            initCodeMirror();
+            if (!initThreeJS()) {
+                console.error('Failed to initialize Three.js');
+                document.getElementById('output').innerHTML += '<p class="error">Failed to initialize 3D visualization: Ensure Three.js is loaded.</p>';
+            }
+            if (!initLeaflet()) {
+                console.error('Failed to initialize Leaflet.js');
+                document.getElementById('output').innerHTML += '<p class="error">Failed to initialize geolocation map.</p>';
+            }
+            if (!initTimeline()) {
+                console.error('Failed to initialize vis-timeline');
+                document.getElementById('output').innerHTML += '<p class="error">Failed to initialize domain timeline.</p>';
+            }
+        });
+    </script>
+</body>
+</html>
